@@ -31,6 +31,8 @@ ml/artifacts/*.safetensors
 ml/artifacts/*.bin
 ml/artifacts/*.pkl
 ml/artifacts/*.joblib
+ml/artifacts/*.npz
+ml/artifacts/text_distilbert/
 *.h5
 
 # OS & editor
