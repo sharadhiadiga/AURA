@@ -23,6 +23,11 @@ class EnvSettings(BaseSettings):
     jwt_secret: str = "dev-insecure-secret-change-in-production"
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080
+    aura_allow_stub_inference: bool = False
+    aura_face_weights: str | None = None
+    aura_speech_weights: str | None = None
+    aura_text_weights_dir: str | None = None
+    aura_calibration_path: str | None = None
 
 
 @lru_cache(maxsize=1)

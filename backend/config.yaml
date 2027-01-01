@@ -23,7 +23,14 @@ targets:
   fatigue: focus
   calm: maintain
   focus: maintain
-confidence_gate: {default: 0.6, min: 0.5, max: 0.7}
+confidence_gate:
+  default: 0.6
+  min: 0.5
+  max: 0.7
+  calibration_min_events: 10
+  ambiguous_rate_threshold: 0.5
+  disagreement_threshold: 0.4
+  adjust_step: 0.05
 reward: {alpha: 0.4, beta: 0.3, gamma: 0.3}
 preference:
   eta0: 0.2
@@ -35,7 +42,15 @@ preference:
   cold_restart_n: 5
   bpm_tol: 30
 recommend: {knn_k: 50, top_n: 5, recent_exclude: 5}
-limits: {max_frames: 6, max_audio_s: 3, max_text_chars: 2000}
+limits:
+  max_frames: 6
+  max_audio_s: 3
+  max_text_chars: 2000
+  max_frame_bytes: 204800
+  max_audio_bytes: 204800
+  max_checkin_bytes: 2097152
+  max_field_bytes: 16384
+  max_concurrent_inference: 2
 safety:
   persistent_negative: {days: 7, min_checkins: 8, frac_neg_v: 0.6, mean_v: -0.3, cooldown_days: 3}
   crisis_keywords_file: safety_keywords.txt

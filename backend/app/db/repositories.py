@@ -59,19 +59,65 @@ class AuraRepository:
         user_id: str,
         region: str | None = None,
         gate_override: float | None = None,
+        *,
+        gate_override_provided: bool = False,
+        default_gate: float | None = None,
     ) -> dict[str, Any] | None:
         """Update user region and/or confidence gate override."""
+        user = await self.get_user(user_id)
+        if user is None:
+            return None
+
         updates: dict[str, Any] = {}
+        settings = dict(user.get("settings") or {})
+
         if region is not None:
             updates["region"] = region
+
         if gate_override is not None:
             updates["gate"] = gate_override
+            settings["gate_override"] = gate_override
+            updates["settings"] = settings
+        elif gate_override_provided:
+            settings["gate_override"] = None
+            updates["settings"] = settings
+            if default_gate is not None:
+                updates["gate"] = default_gate
+
         if updates:
             await self.db["users"].update_one(
                 {"user_id": user_id},
                 {"$set": updates},
             )
         return await self.get_user(user_id)
+
+    async def update_user_gate(
+        self,
+        user_id: str,
+        gate: float,
+        calibrated_sr_count: int,
+    ) -> None:
+        """Persist auto-calibrated gate and the self-report count used."""
+        user = await self.get_user(user_id)
+        if user is None:
+            return
+        settings = dict(user.get("settings") or {})
+        settings["gate_calibrated_count"] = calibrated_sr_count
+        await self.db["users"].update_one(
+            {"user_id": user_id},
+            {"$set": {"gate": gate, "settings": settings}},
+        )
+
+    async def update_last_persistent_alert(
+        self,
+        user_id: str,
+        alert_ts: datetime,
+    ) -> None:
+        """Record timestamp when persistent_negative support notice was shown."""
+        await self.db["users"].update_one(
+            {"user_id": user_id},
+            {"$set": {"last_persistent_alert_at": alert_ts}},
+        )
 
     async def ensure_session(self, user_id: str, session_id: str) -> None:
         """Create a session document if it does not already exist."""
@@ -102,6 +148,51 @@ class AuraRepository:
         return await self.db["emotion_events"].find_one(
             {"event_id": event_id, "user_id": user_id}
         )
+
+    async def list_emotion_events(
+        self,
+        user_id: str,
+        *,
+        from_ts: datetime | None = None,
+        to_ts: datetime | None = None,
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """List emotion events for user_id ordered chronologically by ts."""
+        filt: dict[str, Any] = {"user_id": user_id}
+        ts_filter: dict[str, Any] = {}
+        if from_ts is not None:
+            ts_filter["$gte"] = from_ts
+        if to_ts is not None:
+            ts_filter["$lte"] = to_ts
+        if ts_filter:
+            filt["ts"] = ts_filter
+
+        cursor = self.db["emotion_events"].find(filt).sort("ts", 1)
+        if limit is not None:
+            cursor = cursor.limit(limit)
+        return await cursor.to_list(length=limit)
+
+    async def list_interventions(
+        self,
+        user_id: str,
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """List all interventions for user_id ordered chronologically by started_at."""
+        cursor = self.db["interventions"].find({"user_id": user_id}).sort("started_at", 1)
+        if limit is not None:
+            cursor = cursor.limit(limit)
+        return await cursor.to_list(length=limit)
+
+    async def is_post_event_used(
+        self,
+        post_event_id: str,
+        user_id: str,
+    ) -> bool:
+        """Return True if post_event_id is already linked to a completed intervention."""
+        existing = await self.db["interventions"].find_one(
+            {"user_id": user_id, "post_event_id": post_event_id}
+        )
+        return existing is not None
 
     async def list_tracks(self) -> list[dict[str, Any]]:
         """Fetch all tracks in the catalog."""

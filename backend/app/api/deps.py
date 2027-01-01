@@ -9,6 +9,7 @@ from app.core.config import AuraConfig, get_config
 from app.core.errors import AppError
 from app.core.security import EnvSettings, decode_access_token, get_env_settings
 from app.db.repositories import AuraRepository
+from app.inference.registry import ModelRegistry
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -21,6 +22,18 @@ def get_app_config() -> AuraConfig:
 def get_settings() -> EnvSettings:
     """Return cached EnvSettings."""
     return get_env_settings()
+
+
+def get_model_registry(request: Request) -> ModelRegistry:
+    """Return the startup-initialized ModelRegistry from app.state."""
+    registry = getattr(request.app.state, "model_registry", None)
+    if registry is None:
+        raise AppError(
+            status_code=503,
+            code="model_unavailable",
+            message="Inference registry is not initialized",
+        )
+    return registry
 
 
 def get_repo(request: Request) -> AuraRepository:

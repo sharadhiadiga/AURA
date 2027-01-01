@@ -21,7 +21,8 @@ def fake_db() -> FakeDatabase:
 
 @pytest.fixture()
 def client(fake_db: FakeDatabase) -> TestClient:
-    app = create_app(db_override=fake_db)
+    # Explicit allow_stub=True for Part 2 API contract tests without trained weights
+    app = create_app(db_override=fake_db, allow_stub=True)
     with TestClient(app) as test_client:
         yield test_client
 

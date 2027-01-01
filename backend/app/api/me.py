@@ -55,10 +55,13 @@ async def update_settings(
                 message=f"gate_override must be between {gate_min} and {gate_max}",
             )
 
+    gate_override_provided = "gate_override" in body.model_fields_set
     updated = await repo.update_settings(
         user_id,
         region=body.region,
         gate_override=body.gate_override,
+        gate_override_provided=gate_override_provided,
+        default_gate=config.confidence_gate.default,
     )
     if updated is None:
         raise AppError(status_code=404, code="not_found", message="User not found")

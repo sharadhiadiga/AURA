@@ -18,6 +18,15 @@ class ModalityOutput(BaseModel):
     probs: dict[str, float]
     confidence: float
     va: list[float] | None = None
+    stub: bool = False
+
+
+class SupportResourcesOutput(BaseModel):
+    """Region-configurable non-clinical support notice and helplines."""
+
+    notice: str
+    global_resources: list[str]
+    regional_resources: list[str]
 
 
 class FusedOutput(BaseModel):
@@ -56,4 +65,5 @@ class CheckinResponse(BaseModel):
     fused: FusedOutput
     target: TargetOutput
     safety: SafetyOutput
+    resources: SupportResourcesOutput | None = None
     stub: bool = False

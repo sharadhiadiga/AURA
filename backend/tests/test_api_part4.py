@@ -29,7 +29,8 @@ def fake_db() -> FakeDatabase:
 
 @pytest.fixture()
 def client(fake_db: FakeDatabase, tmp_path: Path) -> TestClient:
-    app = create_app(db_override=fake_db)
+    # Explicit allow_stub=True for Part 4 simulated-catalog API tests
+    app = create_app(db_override=fake_db, allow_stub=True)
     app.state.music_dir = tmp_path
     with TestClient(app) as test_client:
         yield test_client
@@ -124,11 +125,13 @@ def test_full_recommendation_and_completion_updates_preferences(
     assert comp["delta"]["arousal"] == pytest.approx(-0.3, abs=1e-6)
     assert comp["effective"]["arousal"] > 0.0
 
-    # Preferences updated
+    # Simulated catalog/stub updates go to the isolated 'simulated' bucket,
+    # keeping genuine preferences uncontaminated (step == 0).
     prefs = fake_db["preferences"].docs[0]
     assert prefs["user_id"] == user_id
-    assert prefs["step"] == 1
-    assert prefs["bpm_pref"] is not None
+    assert prefs["step"] == 0
+    assert prefs["simulated"]["step"] == 1
+    assert prefs["simulated"]["bpm_pref"] is not None
 
     # Duplicate completion rejected with 409 and does not increment step
     dup_resp = client.post(
@@ -138,14 +141,14 @@ def test_full_recommendation_and_completion_updates_preferences(
     )
     assert dup_resp.status_code == 409
     assert dup_resp.json()["error"]["code"] == "intervention_already_completed"
-    assert fake_db["preferences"].docs[0]["step"] == 1
+    assert fake_db["preferences"].docs[0]["simulated"]["step"] == 1
 
 
 @pytest.mark.asyncio
 async def test_concurrent_intervention_completion_runs_once(
     fake_db: FakeDatabase,
 ) -> None:
-    app = create_app(db_override=fake_db)
+    app = create_app(db_override=fake_db, allow_stub=True)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
         auth = await ac.post(
@@ -193,7 +196,8 @@ async def test_concurrent_intervention_completion_runs_once(
         )
         statuses = sorted([r1.status_code, r2.status_code])
         assert statuses == [200, 409]
-        assert fake_db["preferences"].docs[0]["step"] == 1
+        assert fake_db["preferences"].docs[0]["step"] == 0
+        assert fake_db["preferences"].docs[0]["simulated"]["step"] == 1
 
 
 def test_cross_user_isolation_and_safety_override(

@@ -62,11 +62,15 @@ class StatesConfig(BaseModel):
 
 
 class ConfidenceGateConfig(BaseModel):
-    """Confidence gate bounds and default value."""
+    """Confidence gate bounds, default value, and PRD §6.5 calibration rules."""
 
     default: float = Field(ge=0.0, le=1.0)
     min: float = Field(ge=0.0, le=1.0)
     max: float = Field(ge=0.0, le=1.0)
+    calibration_min_events: int = Field(default=10, ge=1)
+    ambiguous_rate_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    disagreement_threshold: float = Field(default=0.4, ge=0.0, le=1.0)
+    adjust_step: float = Field(default=0.05, gt=0.0, le=0.5)
 
     @model_validator(mode="after")
     def validate_bounds(self) -> ConfidenceGateConfig:
@@ -117,11 +121,16 @@ class RecommendConfig(BaseModel):
 
 
 class LimitsConfig(BaseModel):
-    """Input payload limits for check-in."""
+    """Input payload and concurrency limits for check-in."""
 
     max_frames: int = Field(ge=1)
     max_audio_s: int = Field(ge=1)
     max_text_chars: int = Field(ge=1)
+    max_frame_bytes: int = Field(default=200 * 1024, ge=1)
+    max_audio_bytes: int = Field(default=200 * 1024, ge=1)
+    max_checkin_bytes: int = Field(default=2 * 1024 * 1024, ge=1)
+    max_field_bytes: int = Field(default=16 * 1024, ge=1)
+    max_concurrent_inference: int = Field(default=2, ge=1, le=16)
 
 
 class PersistentNegativeConfig(BaseModel):

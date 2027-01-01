@@ -59,3 +59,4 @@ class InterventionCompleteResponse(BaseModel):
     effective: dict[str, float]
     reward: float
     helped: bool
+    simulated: bool = False

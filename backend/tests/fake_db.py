@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -16,8 +17,40 @@ class _DeleteResult:
         self.deleted_count = deleted_count
 
 
+def _normalize_cmp(val: Any) -> Any:
+    if isinstance(val, datetime) and val.tzinfo is None:
+        return val.replace(tzinfo=UTC)
+    return val
+
+
 def _matches(doc: dict[str, Any], filt: dict[str, Any]) -> bool:
-    return all(doc.get(key) == val for key, val in filt.items())
+    for key, val in filt.items():
+        actual = doc.get(key)
+        if isinstance(val, dict):
+            for op, bound in val.items():
+                norm_actual = _normalize_cmp(actual)
+                norm_bound = _normalize_cmp(bound)
+                if op == "$gte":
+                    if norm_actual is None or norm_actual < norm_bound:
+                        return False
+                elif op == "$gt":
+                    if norm_actual is None or norm_actual <= norm_bound:
+                        return False
+                elif op == "$lte":
+                    if norm_actual is None or norm_actual > norm_bound:
+                        return False
+                elif op == "$lt":
+                    if norm_actual is None or norm_actual >= norm_bound:
+                        return False
+                elif op == "$ne":
+                    if norm_actual == norm_bound:
+                        return False
+                else:
+                    if actual != val:
+                        return False
+        elif actual != val:
+            return False
+    return True
 
 
 class FakeCollection:
@@ -84,7 +117,10 @@ class FakeCursor:
 
     def sort(self, key: str, direction: int = 1) -> FakeCursor:
         reverse = direction < 0
-        self._docs.sort(key=lambda d: d.get(key) or "", reverse=reverse)
+        non_null = [d for d in self._docs if d.get(key) is not None]
+        nulls = [d for d in self._docs if d.get(key) is None]
+        non_null.sort(key=lambda d: _normalize_cmp(d.get(key)), reverse=reverse)
+        self._docs = non_null + nulls
         return self
 
     def limit(self, n: int) -> FakeCursor:
