@@ -1,0 +1,52 @@
+:root {
+  /* Midnight-purple & lavender palette with subtle teal accents */
+  --bg-canvas: #0d0a1a;
+  --bg-canvas-accent: #181130;
+  --bg-surface: rgba(26, 20, 48, 0.88);
+  --bg-surface-solid: #1a1430;
+  --bg-surface-elevated: #241c42;
+  --bg-surface-muted: rgba(36, 28, 66, 0.6);
+
+  --border-subtle: rgba(196, 181, 253, 0.16);
+  --border-strong: rgba(196, 181, 253, 0.34);
+
+  --text-primary: #f5f3ff;
+  --text-secondary: #cbbff8;
+  --text-muted: #9e91cc;
+
+  --accent-lavender: #c4b5fd;
+  --accent-violet: #7c3aed;
+  --accent-violet-hover: #6d28d9;
+  --accent-teal: #2dd4bf;
+  --accent-teal-soft: rgba(45, 212, 191, 0.14);
+  --accent-lavender-soft: rgba(196, 181, 253, 0.14);
+
+  /* Semantic / state tokens (always paired with icons + labels) */
+  --state-stress: #fbbf24;
+  --state-stress-bg: rgba(251, 191, 36, 0.14);
+  --state-calm: #2dd4bf;
+  --state-calm-bg: rgba(45, 212, 191, 0.14);
+  --state-focus: #a78bfa;
+  --state-focus-bg: rgba(167, 139, 250, 0.16);
+  --state-fatigue: #94a3b8;
+  --state-fatigue-bg: rgba(148, 163, 184, 0.15);
+  --state-ambiguous: #d8b4fe;
+  --state-ambiguous-bg: rgba(216, 180, 254, 0.12);
+
+  --danger: #fca5a5;
+  --danger-strong: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --warning: #fcd34d;
+  --warning-bg: rgba(245, 158, 11, 0.14);
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 12px 32px rgba(5, 3, 14, 0.45);
+  --focus-ring: 0 0 0 3px rgba(45, 212, 191, 0.65);
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
+}
