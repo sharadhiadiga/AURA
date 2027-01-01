@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import auth, checkin, me
+from app.api import auth, checkin, me, recommend
 from app.core.config import get_config
 from app.core.errors import register_exception_handlers
 from app.core.security import get_env_settings
@@ -75,6 +75,7 @@ def create_app(db_override: Any | None = None) -> FastAPI:
     app.include_router(auth.router, prefix="/v1")
     app.include_router(me.router, prefix="/v1")
     app.include_router(checkin.router, prefix="/v1")
+    app.include_router(recommend.router, prefix="/v1")
     return app
 
 

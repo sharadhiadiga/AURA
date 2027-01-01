@@ -6,6 +6,11 @@ from copy import deepcopy
 from typing import Any
 
 
+class _UpdateResult:
+    def __init__(self, modified_count: int) -> None:
+        self.modified_count = modified_count
+
+
 class _DeleteResult:
     def __init__(self, deleted_count: int) -> None:
         self.deleted_count = deleted_count
@@ -36,13 +41,31 @@ class FakeCollection:
                 return deepcopy(doc)
         return None
 
-    async def update_one(self, filt: dict[str, Any], update: dict[str, Any]) -> None:
+    async def update_one(
+        self,
+        filt: dict[str, Any],
+        update: dict[str, Any],
+        upsert: bool = False,
+    ) -> _UpdateResult:
         for doc in self.docs:
             if _matches(doc, filt):
                 if "$set" in update:
                     for key, val in update["$set"].items():
                         doc[key] = deepcopy(val)
-                return
+                return _UpdateResult(1)
+        if upsert:
+            new_doc = deepcopy(filt)
+            if "$set" in update:
+                for key, val in update["$set"].items():
+                    new_doc[key] = deepcopy(val)
+            self.docs.append(new_doc)
+            return _UpdateResult(1)
+        return _UpdateResult(0)
+
+    def find(self, filt: dict[str, Any] | None = None) -> FakeCursor:
+        query = filt or {}
+        matched = [deepcopy(doc) for doc in self.docs if _matches(doc, query)]
+        return FakeCursor(matched)
 
     async def delete_many(self, filt: dict[str, Any]) -> _DeleteResult:
         before = len(self.docs)
@@ -51,6 +74,28 @@ class FakeCollection:
 
     async def count_documents(self, filt: dict[str, Any]) -> int:
         return sum(1 for doc in self.docs if _matches(doc, filt))
+
+
+class FakeCursor:
+    """In-memory async cursor supporting sort, limit, and to_list."""
+
+    def __init__(self, docs: list[dict[str, Any]]) -> None:
+        self._docs = docs
+
+    def sort(self, key: str, direction: int = 1) -> FakeCursor:
+        reverse = direction < 0
+        self._docs.sort(key=lambda d: d.get(key) or "", reverse=reverse)
+        return self
+
+    def limit(self, n: int) -> FakeCursor:
+        if n >= 0:
+            self._docs = self._docs[:n]
+        return self
+
+    async def to_list(self, length: int | None = None) -> list[dict[str, Any]]:
+        if length is None:
+            return deepcopy(self._docs)
+        return deepcopy(self._docs[:length])
 
 
 class FakeDatabase:
