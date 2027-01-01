@@ -86,7 +86,7 @@ describe("Check-in Consent, Media Teardown & Error Handling", () => {
     const getUserMediaMock = vi
       .fn()
       .mockRejectedValueOnce(new DOMException("Denied", "NotAllowedError"))
-      .mockResolvedValueOnce(fakeStream);
+      .mockResolvedValue(fakeStream);
 
     Object.defineProperty(navigator, "mediaDevices", {
       value: { getUserMedia: getUserMediaMock },
@@ -103,9 +103,94 @@ describe("Check-in Consent, Media Teardown & Error Handling", () => {
       expect(screen.getByRole("button", { name: /stop camera/i })).toBeInTheDocument();
     });
 
-    unmount();
+    // Regression check: the visible <video> element must have srcObject attached (not a black unattached element)
+    const videoEl = screen.getByLabelText("Camera preview") as HTMLVideoElement;
+    expect(videoEl.srcObject).toBe(fakeStream);
+    expect(videoEl.autoplay).toBe(true);
+    expect(videoEl.muted).toBe(true);
+    expect(videoEl.playsInline).toBe(true);
+
+    // Clicking Stop Camera stops tracks and clears video.srcObject
+    await user.click(screen.getByRole("button", { name: /stop camera/i }));
     expect(stopTrack).toHaveBeenCalledTimes(1);
+    expect(videoEl.srcObject).toBeNull();
+
+    // Re-enabling and unmounting also stops tracks cleanly
+    await user.click(screen.getByRole("button", { name: /enable camera preview/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /stop camera/i })).toBeInTheDocument();
+    });
+
+    unmount();
+    expect(stopTrack).toHaveBeenCalledTimes(2);
   });
+
+  it("records a 3s 16 kHz mono WAV on Capture & Analyze even in mock mode and stops mic tracks", async () => {
+    const user = userEvent.setup();
+    seedSession({
+      camera: false,
+      microphone: true,
+      text: false,
+      behavior: false,
+      store_text: false,
+      research_use: false,
+    });
+
+    const stopMicTrack = vi.fn();
+    const fakeMicStream = { getTracks: () => [{ stop: stopMicTrack }] };
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: { getUserMedia: vi.fn().mockResolvedValue(fakeMicStream) },
+      configurable: true,
+    });
+
+    const resumeSpy = vi.fn().mockResolvedValue(undefined);
+    const closeSpy = vi.fn().mockResolvedValue(undefined);
+    const fakeProcessor: {
+      onaudioprocess: ((ev: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null;
+      connect: () => void;
+      disconnect: () => void;
+    } = {
+      onaudioprocess: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+
+    class FakeAudioContext {
+      sampleRate = 48000;
+      state = "suspended";
+      destination = {};
+      resume = resumeSpy;
+      close = closeSpy;
+      createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+      createScriptProcessor = () => fakeProcessor;
+      createGain = () => ({ gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() });
+    }
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+
+    renderAt("/checkin");
+
+    await user.click(await screen.findByRole("button", { name: /enable microphone/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /stop mic/i })).toBeInTheDocument();
+    });
+
+    // Trigger Capture & Analyze -> starts 3s recording & shows REC
+    await user.click(screen.getByRole("button", { name: /capture & analyze/i }));
+
+    expect(await screen.findByText(/recording 3s mono wav/i)).toBeInTheDocument();
+    expect(screen.getByText("REC")).toBeInTheDocument();
+    expect(resumeSpy).toHaveBeenCalledTimes(1);
+
+    // Feed audio samples into ScriptProcessor callback while recording
+    fakeProcessor.onaudioprocess?.({
+      inputBuffer: { getChannelData: () => new Float32Array(4096).fill(0.25) },
+    });
+
+    // Wait for 3s recording to finish and navigate to /result
+    expect(await screen.findByRole("heading", { name: /check-in result/i }, { timeout: 6000 })).toBeInTheDocument();
+    expect(stopMicTrack).toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalled();
+  }, 10000);
 
   it("never stores raw check-in text in sessionStorage or localStorage", async () => {
     const user = userEvent.setup();

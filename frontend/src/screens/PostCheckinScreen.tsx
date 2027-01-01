@@ -180,6 +180,7 @@ export function PostCheckinScreen() {
               errorMessage={audio.errorMessage}
               isRecording={audio.isRecording}
               level={audio.level}
+              secondsLeft={audio.secondsLeft}
               onEnable={audio.requestMicrophone}
               onDisable={audio.stopStream}
             />

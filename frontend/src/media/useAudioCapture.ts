@@ -10,6 +10,7 @@ export function useAudioCapture(consented: boolean) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [level, setLevel] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState<number>(BACKEND_LIMITS.maxAudioSeconds);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -22,6 +23,7 @@ export function useAudioCapture(consented: boolean) {
     }
     setIsRecording(false);
     setLevel(0);
+    setSecondsLeft(BACKEND_LIMITS.maxAudioSeconds);
     setPermission((prev) => (prev === "denied" || prev === "unavailable" ? prev : "idle"));
   }, []);
 
@@ -46,6 +48,10 @@ export function useAudioCapture(consented: boolean) {
       setPermission("unavailable");
       setErrorMessage("Microphone capture is not supported in this browser.");
       return false;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
     setPermission("requesting");
     setErrorMessage(null);
@@ -83,12 +89,22 @@ export function useAudioCapture(consented: boolean) {
 
     const ctx = new AudioCtx();
     audioCtxRef.current = ctx;
+    if (ctx.state === "suspended") {
+      await ctx.resume().catch(() => undefined);
+    }
+
     const source = ctx.createMediaStreamSource(streamRef.current);
     const processor = ctx.createScriptProcessor(4096, 1, 1);
+    // Route through a muted GainNode so ScriptProcessorNode fires without speaker feedback
+    const silentGain = ctx.createGain();
+    silentGain.gain.value = 0;
+
     const chunks: Float32Array[] = [];
     let totalSamples = 0;
 
     setIsRecording(true);
+    setSecondsLeft(BACKEND_LIMITS.maxAudioSeconds);
+
     processor.onaudioprocess = (event) => {
       const input = event.inputBuffer.getChannelData(0);
       chunks.push(new Float32Array(input));
@@ -102,7 +118,12 @@ export function useAudioCapture(consented: boolean) {
     };
 
     source.connect(processor);
-    processor.connect(ctx.destination);
+    processor.connect(silentGain);
+    silentGain.connect(ctx.destination);
+
+    const countdownId = window.setInterval(() => {
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
 
     try {
       await new Promise((r) => setTimeout(r, BACKEND_LIMITS.maxAudioSeconds * 1000));
@@ -119,12 +140,15 @@ export function useAudioCapture(consented: boolean) {
       }
       return new File([wavBlob], "checkin.wav", { type: "audio/wav" });
     } finally {
+      window.clearInterval(countdownId);
       source.disconnect();
       processor.disconnect();
+      silentGain.disconnect();
       ctx.close().catch(() => undefined);
       audioCtxRef.current = null;
       setIsRecording(false);
       setLevel(0);
+      setSecondsLeft(BACKEND_LIMITS.maxAudioSeconds);
     }
   }, [consented]);
 
@@ -133,6 +157,7 @@ export function useAudioCapture(consented: boolean) {
     errorMessage,
     isRecording,
     level,
+    secondsLeft,
     requestMicrophone,
     recordWav,
     stopStream,

@@ -6,6 +6,7 @@ interface AudioCaptureCardProps {
   errorMessage: string | null;
   isRecording: boolean;
   level: number;
+  secondsLeft?: number;
   onEnable: () => void;
   onDisable: () => void;
 }
@@ -15,6 +16,7 @@ export function AudioCaptureCard({
   errorMessage,
   isRecording,
   level,
+  secondsLeft = 3,
   onEnable,
   onDisable,
 }: AudioCaptureCardProps) {
@@ -68,7 +70,7 @@ export function AudioCaptureCard({
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
             <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
-              {isRecording ? "Recording 3s mono WAV..." : "Ready to record during check-in."}
+              {isRecording ? `Recording 3s mono WAV... (${secondsLeft}s)` : "Ready to record during check-in."}
             </span>
             <button type="button" className="aura-btn aura-btn-secondary" onClick={onDisable} disabled={isRecording}>
               <MicOff size={15} aria-hidden="true" />

@@ -3,6 +3,31 @@ import { BACKEND_LIMITS } from "../config/constants";
 
 export type MediaPermissionState = "idle" | "requesting" | "ready" | "denied" | "unavailable";
 
+async function attachAndPlayVideo(video: HTMLVideoElement, stream: MediaStream): Promise<void> {
+  if (video.srcObject !== stream) {
+    video.srcObject = stream;
+  }
+  if (video.readyState < 1) {
+    await new Promise<void>((resolve) => {
+      const onLoaded = () => {
+        video.removeEventListener("loadedmetadata", onLoaded);
+        resolve();
+      };
+      video.addEventListener("loadedmetadata", onLoaded);
+      // Fallback in case loadedmetadata already fired or is not emitted in jsdom
+      window.setTimeout(() => {
+        video.removeEventListener("loadedmetadata", onLoaded);
+        resolve();
+      }, 150);
+    });
+  }
+  try {
+    await video.play();
+  } catch {
+    // Ignore autoplay/jsdom play() restrictions when stream is attached
+  }
+}
+
 export function useCameraCapture(consented: boolean) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -34,6 +59,13 @@ export function useCameraCapture(consented: boolean) {
     };
   }, [stopStream]);
 
+  // Ensure stream stays attached and playing whenever permission transitions to "ready"
+  useEffect(() => {
+    if (permission === "ready" && streamRef.current && videoRef.current) {
+      void attachAndPlayVideo(videoRef.current, streamRef.current);
+    }
+  }, [permission]);
+
   const requestCamera = useCallback(async (): Promise<boolean> => {
     if (!consented) {
       setErrorMessage("Camera consent is not enabled.");
@@ -45,6 +77,12 @@ export function useCameraCapture(consented: boolean) {
       return false;
     }
 
+    // Clean up any existing stream before requesting a new one
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
     setPermission("requesting");
     setErrorMessage(null);
     try {
@@ -53,13 +91,22 @@ export function useCameraCapture(consented: boolean) {
         audio: false,
       });
       streamRef.current = stream;
+
+      stream.getTracks().forEach((track) => {
+        track.onended = () => {
+          if (streamRef.current === stream) {
+            streamRef.current = null;
+            if (videoRef.current) {
+              videoRef.current.srcObject = null;
+            }
+            setIsCapturing(false);
+            setPermission("idle");
+          }
+        };
+      });
+
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        try {
-          await videoRef.current.play();
-        } catch {
-          // Ignore autoplay/jsdom play() restrictions when stream is attached
-        }
+        await attachAndPlayVideo(videoRef.current, stream);
       }
       setPermission("ready");
       return true;

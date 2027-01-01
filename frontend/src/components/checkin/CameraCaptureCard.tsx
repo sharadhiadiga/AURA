@@ -19,6 +19,8 @@ export function CameraCaptureCard({
   onEnable,
   onDisable,
 }: CameraCaptureCardProps) {
+  const isReady = permission === "ready";
+
   return (
     <div className="aura-card-subtle" style={{ display: "grid", gap: "0.75rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
@@ -47,34 +49,35 @@ export function CameraCaptureCard({
         )}
       </div>
 
-      {permission === "ready" ? (
-        <>
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            aria-label="Camera preview"
-            style={{
-              width: "100%",
-              maxHeight: "200px",
-              objectFit: "cover",
-              borderRadius: "var(--radius-sm)",
-              background: "#090714",
-            }}
-          />
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-            <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
-              Frames are resized in memory and never saved.
-            </span>
-            <button type="button" className="aura-btn aura-btn-secondary" onClick={onDisable} disabled={isCapturing}>
-              <CameraOff size={15} aria-hidden="true" />
-              Stop Camera
-            </button>
-          </div>
-        </>
+      {/* Single persistent <video> element so React never swaps DOM nodes and drops srcObject */}
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        aria-label="Camera preview"
+        style={{
+          display: isReady ? "block" : "none",
+          width: "100%",
+          maxHeight: "200px",
+          objectFit: "cover",
+          borderRadius: "var(--radius-sm)",
+          background: "#090714",
+        }}
+      />
+
+      {isReady ? (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+          <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
+            Frames are resized in memory and never saved.
+          </span>
+          <button type="button" className="aura-btn aura-btn-secondary" onClick={onDisable} disabled={isCapturing}>
+            <CameraOff size={15} aria-hidden="true" />
+            Stop Camera
+          </button>
+        </div>
       ) : (
         <div style={{ display: "grid", gap: "0.6rem" }}>
-          <video ref={videoRef} muted playsInline style={{ display: "none" }} />
           {errorMessage && (
             <p role="alert" style={{ margin: 0, fontSize: "0.86rem", color: "var(--warning)" }}>
               {errorMessage}
