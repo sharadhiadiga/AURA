@@ -1,0 +1,14 @@
+# Conservative English self-harm and suicide safety keyword list (TRD §12.1).
+# One phrase per line; lines starting with # are comments.
+kill myself
+end my life
+take my own life
+want to die
+commit suicide
+suicide
+self harm
+self-harm
+hurt myself
+cut myself
+no reason to live
+better off dead
