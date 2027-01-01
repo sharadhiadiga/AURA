@@ -1,0 +1,45 @@
+labels: [neutral, happy, sad, angry, fear, disgust, surprise, calm]
+va_prototypes:
+  neutral: [0.0, 0.0]
+  happy: [0.8, 0.5]
+  sad: [-0.7, -0.4]
+  angry: [-0.6, 0.8]
+  fear: [-0.7, 0.7]
+  disgust: [-0.6, 0.3]
+  surprise: [0.2, 0.8]
+  calm: [0.6, -0.5]
+states:
+  stress: {v_max: -0.1, a_min: 0.2}
+  calm: {v_min: 0.1, a_min: -0.2, a_max: 0.2}
+  focus: {v_min: 0.1, a_min: 0.2}
+  fatigue: {a_max: -0.2}
+centroids:
+  stress: [-0.4, 0.5]
+  calm: [0.5, 0.0]
+  focus: [0.4, 0.5]
+  fatigue: [-0.2, -0.5]
+targets:
+  stress: calm
+  fatigue: focus
+  calm: maintain
+  focus: maintain
+confidence_gate: {default: 0.6, min: 0.5, max: 0.7}
+reward: {alpha: 0.4, beta: 0.3, gamma: 0.3}
+preference:
+  eta0: 0.2
+  decay: 0.95
+  affinity_init: 0.5
+  affinity_min: 0.05
+  penalty_step: 0.3
+  penalty_max: 0.8
+  cold_restart_n: 5
+  bpm_tol: 30
+recommend: {knn_k: 50, top_n: 5, recent_exclude: 5}
+limits: {max_frames: 6, max_audio_s: 3, max_text_chars: 2000}
+safety:
+  persistent_negative: {days: 7, min_checkins: 8, frac_neg_v: 0.6, mean_v: -0.3, cooldown_days: 3}
+  crisis_keywords_file: safety_keywords.txt
+  resources:
+    GLOBAL: ["https://findahelpline.com"]
+    IN: ["Tele-MANAS 14416 (verify before release)"]
+trend: {window_k: 5, hidden: 64, trigger_p: 0.6, cooldown_hours: 2}

@@ -1,0 +1,40 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Datasets & large model artifacts (never commit)
+ml/data/*
+!ml/data/.gitkeep
+ml/artifacts/*.pt
+ml/artifacts/*.pth
+ml/artifacts/*.onnx
+ml/artifacts/*.safetensors
+ml/artifacts/*.bin
+ml/artifacts/*.pkl
+ml/artifacts/*.joblib
+*.h5
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
