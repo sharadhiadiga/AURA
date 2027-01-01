@@ -206,4 +206,60 @@ describe("Check-in Consent, Media Teardown & Error Handling", () => {
     expect(sessionStorage.getItem("aura.session.v1")).not.toContain(secretNote);
     expect(localStorage.length).toBe(0);
   });
+
+  it("submits self-report slider valence/arousal in FormData payload", async () => {
+    const user = userEvent.setup();
+    seedSession();
+    const endpoints = await import("../api/endpoints");
+    const submitSpy = vi.spyOn(endpoints, "submitCheckin");
+
+    renderAt("/checkin");
+
+    await user.type(await screen.findByLabelText(/how are you feeling right now/i), "steady focus");
+    await user.click(screen.getByRole("checkbox", { name: /include self-report/i }));
+
+    const [valenceSlider, arousalSlider] = screen.getAllByRole("slider");
+    await user.click(valenceSlider);
+    // fireEvent/input change for range sliders
+    const { fireEvent } = await import("@testing-library/react");
+    fireEvent.change(valenceSlider, { target: { value: "0.45" } });
+    fireEvent.change(arousalSlider, { target: { value: "-0.25" } });
+
+    await user.click(screen.getByRole("button", { name: /capture & analyze/i }));
+
+    expect(await screen.findByRole("heading", { name: /check-in result/i })).toBeInTheDocument();
+    expect(submitSpy).toHaveBeenCalledTimes(1);
+    const formData = submitSpy.mock.calls[0][1];
+    expect(formData.get("self_report")).toBe(JSON.stringify({ valence: 0.45, arousal: -0.25 }));
+  });
+
+  it("enforces consent revocation from Settings so camera/mic are not mounted on Check-in", async () => {
+    const user = userEvent.setup();
+    seedSession({
+      camera: true,
+      microphone: true,
+      text: true,
+      behavior: false,
+      store_text: false,
+      research_use: false,
+    });
+    const getUserMediaSpy = vi.fn();
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: { getUserMedia: getUserMediaSpy },
+      configurable: true,
+    });
+
+    renderAt("/settings");
+
+    await user.click(await screen.findByRole("checkbox", { name: /camera/i }));
+    await user.click(screen.getByRole("checkbox", { name: /microphone/i }));
+    await user.click(screen.getByRole("button", { name: /save consents/i }));
+    expect(await screen.findByText(/revocations take effect immediately/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: /check in/i }));
+    expect(await screen.findByLabelText(/how are you feeling right now/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /enable camera/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /enable microphone/i })).not.toBeInTheDocument();
+    expect(getUserMediaSpy).not.toHaveBeenCalled();
+  });
 });

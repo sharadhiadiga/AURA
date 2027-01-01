@@ -1,8 +1,8 @@
 # AURA progress
 
-Last updated: 2027-01-02 00:36 +05:30
+Last updated: 2027-01-02 00:55 +05:30
 Current part: Part 7: Frontend
-Status: done (all 11 PRD screens, live camera preview fix, media capture/cleanup, safety overrides, dev-only mock mode, Vitest suite [11/11], TypeScript/ESLint/Vite build, backend 93-test regression, and manual browser verification in mock mode passed; mobile layout polish deferred)
+Status: done (all 11 PRD screens, live camera preview fix, media capture/cleanup, safety overrides, dev-only mock mode, Vitest suite [18/18], TypeScript/ESLint/Vite build, backend 93-test regression, and manual browser verification in mock mode passed; mobile layout polish deferred)
 
 ## Completed parts
 - Part 0: Repo skeleton, `.gitignore`, `.env.example`, `README.md`, `backend/requirements.txt`, `backend/config.yaml`, `backend/app/core/config.py`, `backend/tests/test_config.py` | tests: 7 passing | commit: `chore: scaffold AURA repo layout and validated config loader`
@@ -12,7 +12,7 @@ Status: done (all 11 PRD screens, live camera preview fix, media capture/cleanup
 - Part 4: `scripts/seed_tracks.py` (`--simulate` + DEAM `librosa` extraction), `backend/app/services/recommender.py`, `backend/app/schemas/recommend.py`, `backend/app/api/recommend.py`, `backend/tests/test_recommender.py`, `backend/tests/test_api_part4.py` | tests: 11 passing on 200 `SIMULATED` tracks + `FakeDatabase` (78 total) | commit: `feat: add music catalog seeding, Ridge/kNN recommender, and intervention endpoints`
 - Part 5: Shared `preprocessing.py`, `calibration.py`, `models_nn.py`, wrappers (`face.py`, `speech.py`, `text.py`, `behavior.py`), `ml/requirements-ml.txt`, `ml/README.md`, `ml/training/{common.py,face/train.py,speech/train.py,text/train.py,calibration/fit_temperature.py}`, `backend/tests/test_inference_part5.py` | tests: 6 lightweight tests passing (84 total) | commit: `feat: add modality inference wrappers, shared preprocessing, and Colab training scripts`
 - Part 6: `backend/app/inference/registry.py`, `backend/app/api/multipart_guard.py`, `backend/app/services/calibration.py`, `backend/app/services/insights.py`, `backend/app/api/history.py`, `backend/app/schemas/history.py`, integrated `POST /v1/checkin`, startup artifact enforcement, simulated/crisis-fallback isolation, intervention validation, and `backend/tests/test_part6_integration.py` | tests: 9 integration tests passing (93 total) | commit: `feat: wire end-to-end check-in pipeline, safety, calibration, history, insights, and export`
-- - Part 7: React + Vite + TypeScript + Recharts frontend in `frontend/` (all 11 PRD screens, `sessionStorage`-scoped session state, in-memory camera 224x224 JPEG & 16 kHz mono WAV capture with persistent `<video>` preview & strict track teardown, custom SVG `CircumplexPlot`, Recharts dashboard, crisis-language override blocking music, `SIMULATED` unavailable-audio handling + separate reflection/4-4-4-4 breathing timer, dev-only mock API mode, and Vitest/RTL test suite) | tests: 11 frontend tests passing + 93 backend tests passing | commit: pending user review
+- - - Part 7: React + Vite + TypeScript + Recharts frontend in `frontend/` (all 11 PRD screens, `sessionStorage`-scoped session state, in-memory camera 224x224 JPEG & 16 kHz mono WAV capture with persistent `<video>` preview & strict track teardown, custom SVG `CircumplexPlot`, Recharts dashboard, crisis-language override blocking music, `SIMULATED` unavailable-audio handling + separate reflection/4-4-4-4 breathing timer, dev-only mock API mode, and Vitest/RTL test suite) | tests: 18 frontend tests passing + 93 backend tests passing | commit: pending user review
 
 ## Blocked on human
 - **Modality model training (Part 5 HUMAN STEP):** Local laptop (`E:\aura`) has 7.75 GB RAM (~0.83 GB free) and an NVIDIA GeForce MX350 (2 GB VRAM), which is insufficient for AffectNet/GoEmotions/RAVDESS training. Follow `ml/README.md` to train on Google Colab/Kaggle GPU and copy these artifacts into `ml/artifacts/`:
@@ -52,4 +52,4 @@ Status: done (all 11 PRD screens, live camera preview fix, media capture/cleanup
 - Cloud GPU training: see `ml/README.md`
 
 ## Handoff note for the next agent
-Part 7 is complete (11/11 frontend tests, `tsc`, `eslint`, `vite build`, manual browser verification in mock mode including live camera preview, and all 93 backend tests + `ruff` + `pip check` passing). Mobile layout polish is noted as pending above. Ready to begin Part 8 or final frontend polish upon user approval.
+Part 7 is complete (18/18 frontend tests, `tsc`, `eslint`, `vite build`, manual browser verification in mock mode including live camera preview, and all 93 backend tests + `ruff` + `pip check` passing). Mobile layout polish is noted as pending above. Ready to begin Part 8 or final frontend polish upon user approval.
